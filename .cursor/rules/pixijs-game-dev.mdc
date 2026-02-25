@@ -1,0 +1,79 @@
+---
+description: Pixi.js + TypeScript 게임 개발 표준 및 최적화 가이드
+globs: **/*.ts,**/*.tsx
+alwaysApply: false
+---
+
+# Pixi.js Game Development Standards
+
+## Core Principles
+- TypeScript 강타입 활용 — 모든 게임 오브젝트와 Pixi.js 요소에 타입 명시
+- 함수형/선언형 패턴 우선, 클래스는 Pixi.js 구현에 필요한 경우에만 사용
+- 성능 최우선: 가비지 컬렉션 최소화, 오브젝트 풀링 적극 활용
+
+## Naming Conventions
+- `camelCase`: 함수, 변수 (e.g., `createSprite`, `playerHealth`)
+- `kebab-case`: 파일명 (e.g., `game-scene.ts`, `player-component.ts`)
+- `PascalCase`: 클래스, Pixi.js 오브젝트 (e.g., `PlayerSprite`, `GameScene`)
+- `is/has/should` prefix: Boolean (e.g., `isGameOver`, `hasRendered`, `shouldRespawn`)
+- `UPPER_CASE`: 상수 (e.g., `MAX_PLAYERS`, `GRAVITY`)
+
+## Project Structure
+```
+src/
+  scenes/       # 게임 씬
+  entities/     # 게임 엔티티
+  systems/      # 게임 시스템 (물리, 충돌 등)
+  assets/       # 에셋 로더/매니저
+  constants/    # 게임 설정, 물리 상수
+  utils/        # 유틸리티 함수
+```
+
+## Pixi.js Rendering Optimizations
+- Texture Atlas 사용으로 draw call 최소화
+- `ParticleContainer` 사용 (대량의 동일 스프라이트)
+- 오프스크린 오브젝트 culling 구현
+- 복잡한 그래픽은 Pixi.js 내장 캐싱 활용
+- 씬 그래프에서 미사용 오브젝트 즉시 제거
+
+## Performance Rules
+- 게임플레이 중 오브젝트 생성 최소화 (GC 방지)
+- 자주 생성/삭제되는 오브젝트는 Object Pool 패턴 적용
+- 게임 루프는 Pixi.js Ticker 시스템 사용
+- 65k vertices 제한 인지 및 우회 구현
+
+## Renderer Setup
+```typescript
+// WebGPU 우선, WebGL 폴백
+const app = new Application();
+await app.init({
+  preference: 'webgpu',  // WebGPU 지원 시 사용, 미지원 시 WebGL 자동 폴백
+  resolution: window.devicePixelRatio || 1,
+  autoDensity: true,
+});
+```
+
+## Mobile (Ionic Capacitor)
+- 터치 컨트롤 및 제스처 최적화
+- 모바일용 저해상도 텍스처 별도 제공
+- 배터리 절약을 위한 렌더링 최적화
+- 구형 기기 대응: `legacy: true` 옵션 고려
+
+## State Management
+- 전역 상태 최소화, 중앙화된 상태 관리 시스템 사용
+- 게임 저장/설정은 단일 진입점으로 관리
+- Observer, Command, State 패턴 활용
+
+## Error Handling
+```typescript
+// ❌ BAD
+try { await loadAsset(); } catch (e) {}
+
+// ✅ GOOD
+try {
+  await loadAsset();
+} catch (e) {
+  console.error('[AssetLoader] Failed to load asset', { error: e });
+  throw new AssetLoadError('Asset load failed', { cause: e });
+}
+```
